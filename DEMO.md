@@ -48,7 +48,7 @@ Prometheus Server is Ready.
 ### 0.3 Ouvrir les onglets du navigateur, dans cet ordre
 
 1. Dépôt GitHub : https://github.com/BaayMor/devnotes-devsecops
-2. Dernier pipeline vert : https://github.com/BaayMor/devnotes-devsecops/actions/runs/48237327833
+2. Dernier pipeline vert : https://github.com/BaayMor/devnotes-devsecops/actions/runs/48260512455
 3. Docker Hub : https://hub.docker.com/r/morrseck/devnotes
 4. SonarCloud : https://sonarcloud.io/project/overview?id=BaayMor_devnotes-devsecops
 5. Application : http://localhost:8080 (sera démarrée à l'étape 4)
@@ -72,6 +72,14 @@ git log --oneline -5
 ```
 
 Le dépôt doit être **propre** et la branche `main` à jour avec `origin/main`.
+
+Libérer le port 8080 si un ancien conteneur de démonstration tourne encore (nécessaire pour l'étape 4, `java -jar`) :
+
+```powershell
+docker rm -f devnotes-demo
+```
+
+> Tu peux aussi garder ce conteneur et sauter l'étape 4 : l'application sera montrée directement via Docker. Mais le parcours complet est plus convaincant.
 
 ---
 
