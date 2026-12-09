@@ -283,6 +283,12 @@ _À compléter : le fichier SARIF contient les secrets détectés, le fichier co
 
 _À compléter : révoquer immédiatement le secret, le retirer du code et de l'historique, remplacer par un secret stocké dans GitHub Secrets, vérifier les journaux d'accès, informer l'équipe si nécessaire._
 
+### 7.5 Incident réel et réécriture d'historique
+
+Lors de l'ajout du guide `DEMO.md`, Gitleaks a détecté une fausse clé privée utilisée comme exemple et le pipeline a échoué à l'étape Gitleaks (run #9). Le guide a été nettoyé en reconstruisant le motif par concaténation, puis le commit a été réécrit avec `git commit --amend` et poussé avec `git push --force-with-lease`.
+
+Cet incident illustre concrètement la règle : **retirer le secret dans un nouveau commit ne suffit pas**, car l'ancien commit reste dans l'historique. Il faut réécrire l'historique ; si le secret est réel, il faut d'abord le révoquer.
+
 ---
 
 ## 8. Partie 6 — Trivy
@@ -469,12 +475,13 @@ Services :
 
 - Prometheus : http://localhost:9090
 - Grafana : http://localhost:3000 (admin / admin)
+- Dashboard : http://localhost:3000/d/spring_boot_21/spring-boot-2-1-system-monitor
 
 ### 10.4 Grafana
 
-1. Ajouter Prometheus comme datasource : `http://prometheus:9090`.
-2. Importer le dashboard **11378**.
-3. Sélectionner la datasource Prometheus.
+La datasource Prometheus (`http://prometheus:9090`) et le dashboard **11378** sont **provisionnés automatiquement** depuis `monitoring/grafana/` : aucune configuration manuelle n'est nécessaire après `docker compose up -d`.
+
+Sélectionner `application = devnotes` et la plage **Last 15 minutes** dans le dashboard.
 
 ### 10.5 Captures à ajouter
 
@@ -490,6 +497,7 @@ Vérifications effectuées le 9 décembre 2026 :
 - cible Prometheus `devnotes` : **UP** sur `http://host.docker.internal:8080/actuator/prometheus` ;
 - Prometheus 2.55.1 : `Prometheus Server is Ready` ;
 - Grafana 11.3.0 : `database: ok` ;
+- dashboard provisionné : **Spring Boot 2.1 System Monitor** (UID `spring_boot_21`) ;
 - métriques HTTP `http_server_requests_*` présentes dans `/actuator/prometheus`.
 
 ### 10.6 Explication
@@ -515,6 +523,10 @@ Améliorations possibles : ajouter une base de données et une authentification,
 ---
 
 ## 12. Annexes
+
+### Guide de démonstration
+
+Le fichier `DEMO.md` contient le script complet de la démonstration orale : préparation, commandes, résultats attendus, explications et questions probables.
 
 ### Commandes utiles
 

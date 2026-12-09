@@ -47,6 +47,7 @@ devnotes-devsecops/
 ├── pom.xml
 ├── README.md
 ├── RAPPORT.md
+├── DEMO.md
 ├── src/main/java/com/example/devnotes/
 │   ├── DevNotesApplication.java
 │   ├── Note.java
@@ -59,7 +60,12 @@ devnotes-devsecops/
 │   └── NoteControllerTest.java
 └── monitoring/
     ├── docker-compose.yml
-    └── prometheus.yml
+    ├── prometheus.yml
+    └── grafana/
+        ├── dashboards/jvm-micrometer-11378.json
+        └── provisioning/
+            ├── datasources/prometheus.yml
+            └── dashboards/dashboards.yml
 ```
 
 ## 4. Prérequis
@@ -214,14 +220,13 @@ Services :
 - Prometheus : http://localhost:9090
 - Grafana : http://localhost:3000 (admin / admin)
 
-Dans Grafana :
+Grafana est **provisionné automatiquement** : la datasource Prometheus (`http://prometheus:9090`) et le dashboard **11378** sont chargés depuis `monitoring/grafana/`. Ouvrir directement :
 
-1. **Connections → Data sources → Prometheus**
-2. URL : `http://prometheus:9090`
-3. **Save & Test**
-4. **Dashboards → New → Import**
-5. ID du dashboard : `11378`
-6. Sélectionner la datasource Prometheus
+```text
+http://localhost:3000/d/spring_boot_21/spring-boot-2-1-system-monitor
+```
+
+Sélectionner `application = devnotes` et la plage **Last 15 minutes**.
 
 Vérifier que Prometheus voit l'application :
 
@@ -272,7 +277,11 @@ Arrêter le processus concerné ou changer `server.port` dans `application.prope
 - `ignore-unfixed: true` évite de bloquer sur des CVE sans correctif disponible.
 - Une exception réellement non applicable peut être documentée dans `.trivyignore`, avec justification et date de revue.
 
-## 12. Commandes Git utiles
+## 12. Démonstration pas à pas
+
+Le fichier **[DEMO.md](DEMO.md)** contient le script complet de démonstration pour le professeur : préparation, commandes, résultats attendus, phrase à dire à chaque étape, questions probables et plan B.
+
+## 13. Commandes Git utiles
 
 ```powershell
 git status
@@ -289,7 +298,7 @@ Convention de commits utilisée dans les TP :
 - `chore:` maintenance ou configuration
 - `docs:` documentation
 
-## 13. Sécurité
+## 14. Sécurité
 
 - Ne jamais committer de token, mot de passe ou clé.
 - Utiliser les GitHub Secrets pour les identifiants.
