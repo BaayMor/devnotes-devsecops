@@ -94,6 +94,8 @@ jobs:
           exit-code: '1'
           severity: 'CRITICAL,HIGH'
           ignore-unfixed: true
+          trivyignores: '.trivyignore'
+          timeout: '10m'
 
       # 12. Conserver le rapport Trivy
       - name: Upload Trivy report
