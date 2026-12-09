@@ -1,8 +1,8 @@
 # Rapport — Projet DevSecOps : DevNotes
 
-**Nom :** _à compléter_
+**Nom :** Baay Mor
 **Formation / groupe :** _à compléter_
-**Date :** _à compléter_
+**Date :** 09/12/2026
 **Dépôt GitHub :** https://github.com/BaayMor/devnotes-devsecops
 **Image Docker Hub :** https://hub.docker.com/r/morrseck/devnotes
 
@@ -76,7 +76,7 @@ git init
 git add .
 git commit -m "feat: initial DevNotes application"
 git branch -M main
-git remote add origin <URL_DU_DEPOT>
+git remote add origin https://github.com/BaayMor/devnotes-devsecops.git
 git push -u origin main
 ```
 
@@ -164,7 +164,8 @@ docker push morrseck/devnotes:latest
 
 - Nom : `morrseck/devnotes`
 - Tag : `latest`
-- Taille : _à compléter après le build_ (commande `docker images`)
+- Taille : **454 Mo** en local (`docker images`), **117,3 Mo** compressée sur Docker Hub
+- Digest : `sha256:266c7aa776cb6bc15b3fb652a4b47c1f61d573a41bef265ad38538cdd9b4552e`
 - Image de base : `eclipse-temurin:21-jre-jammy`
 
 ### 5.5 Explication
@@ -211,6 +212,12 @@ Le fichier `.github/workflows/ci.yml` définit les étapes suivantes :
 <!-- TODO: capture du fichier ci.yml -->
 <!-- TODO: capture du pipeline vert -->
 <!-- TODO: capture des étapes Docker login, build et test -->
+
+Pipeline vert observé le 9 décembre 2026 (toutes les étapes en succès) :
+
+```text
+https://github.com/BaayMor/devnotes-devsecops/actions/runs/48236801127
+```
 
 ### 6.4 Explication
 
@@ -284,7 +291,7 @@ _À compléter : révoquer immédiatement le secret, le retirer du code et de l'
 
 ```yaml
 - name: Scan Docker image with Trivy
-  uses: aquasecurity/trivy-action@0.28.0
+  uses: aquasecurity/trivy-action@v0.36.0 # épinglée par SHA dans le workflow réel
   with:
     image-ref: ${{ env.DOCKER_IMAGE_NAME }}
     format: 'table'
@@ -292,14 +299,34 @@ _À compléter : révoquer immédiatement le secret, le retirer du code et de l'
     exit-code: '1'
     severity: 'CRITICAL,HIGH'
     ignore-unfixed: true
+    trivyignores: '.trivyignore'
+    timeout: '10m'
 ```
 
-### 8.2 Captures à ajouter
+### 8.2 Résultats obtenus
+
+Premier scan de l'image (Spring Boot 3.3.5) : **40 CVE uniques** détectées, notamment :
+
+- Tomcat embarqué 10.1.x (nombreuses CVE, dont plusieurs CRITICAL) ;
+- Spring Boot 3.3.5 (`CVE-2025-22235`, `CVE-2026-40973`) ;
+- Spring Framework 6.1.14 (`CVE-2025-41249`, `CVE-2026-41850`, `CVE-2026-41842`, `CVE-2026-41845`, `CVE-2026-47884` CRITICAL) ;
+- Jackson 2.21.4 (`CVE-2026-89407`, `CVE-2026-68497`, etc.).
+
+Remédiation appliquée :
+
+1. Spring Boot 3.3.5 → **3.5.16** ;
+2. Tomcat 10.1.55 → **10.1.59** (propriété `<tomcat.version>`) ;
+3. Jackson 2.21.4 → **2.21.7** (propriété `<jackson-bom.version>`) ;
+4. deux CVE `spring-webmvc` (`CVE-2026-47884` et `CVE-2026-47890`) sans correctif sur la branche 6.2.x : exception documentée dans `.trivyignore`, car `XsltView` n'est pas utilisé et le correctif n'existe qu'en Spring Framework 7.0.9 (Spring Boot 4.x).
+
+Après remédiation : **0 vulnérabilité CRITICAL/HIGH** (avec `ignore-unfixed: true`).
+
+### 8.3 Captures à ajouter
 
 <!-- TODO: capture du scan Trivy -->
 <!-- TODO: capture de l'artefact trivy-report -->
 
-### 8.3 Explication des paramètres
+### 8.4 Explication des paramètres
 
 - `image-ref` : image Docker à analyser.
 - `format: table` : affichage lisible dans les logs.
@@ -307,8 +334,10 @@ _À compléter : révoquer immédiatement le secret, le retirer du code et de l'
 - `exit-code: 1` : le pipeline échoue si des vulnérabilités sont trouvées.
 - `severity: CRITICAL,HIGH` : seules les vulnérabilités critiques et élevées bloquent.
 - `ignore-unfixed: true` : ignore les CVE sans correctif disponible, pour éviter un blocage permanent.
+- `trivyignores: '.trivyignore'` : charge les exceptions de sécurité documentées et justifiées.
+- `timeout: '10m'` : laisse le temps nécessaire au premier téléchargement de la base de vulnérabilités.
 
-### 8.4 Questions du TP
+### 8.5 Questions du TP
 
 **Que vérifie cette étape ?**
 
@@ -329,6 +358,7 @@ _À compléter : pour vérifier que le conteneur démarre et que l'application r
 3. Analyser un nouveau projet et sélectionner le dépôt GitHub.
 4. Générer un token.
 5. Ajouter les secrets GitHub : `SONAR_TOKEN`, `SONAR_ORGANIZATION`, `SONAR_PROJECT_KEY`.
+6. Désactiver **Automatic Analysis** (Administration → Analysis Method), car elle entre en conflit avec l'analyse lancée par le pipeline : `You are running CI analysis while Automatic Analysis is enabled`.
 
 Le pipeline utilise le scanner Maven officiel :
 
@@ -357,15 +387,21 @@ _À compléter : SonarCloud analyse statiquement le code pour détecter les bugs
 
 **Quel est le statut final ?**
 
-- Passed / Failed : _à compléter_
+- Passed / Failed : **Passed — Quality Gate OK**
 
 **Notes obtenues :**
 
 | Catégorie | Note |
 |---|---|
-| Security | _à compléter_ |
-| Reliability | _à compléter_ |
-| Maintainability | _à compléter_ |
+| Security | **A (1.0)** — 0 vulnérabilité |
+| Reliability | **A (1.0)** — 0 bug |
+| Maintainability | **A (1.0)** — 0 code smell |
+
+- Couverture : **91,9 %**
+- Duplication : **0,0 %**
+- Lignes de code : **244**
+
+Cinq vulnérabilités avaient d'abord été signalées sur `.github/workflows/ci.yml` : actions tierces non épinglées (3) et secrets injectés directement dans un bloc `run` (2). Elles ont été corrigées en épinglant les actions par SHA complet et en passant les secrets SonarCloud par des variables d'environnement. Le score Security est repassé à **A**.
 
 **Quelles règles ajouter au Quality Gate ?**
 
@@ -449,6 +485,13 @@ Services :
 <!-- TODO: capture du dashboard CPU -->
 <!-- TODO: capture du dashboard HTTP -->
 
+Vérifications effectuées le 9 décembre 2026 :
+
+- cible Prometheus `devnotes` : **UP** sur `http://host.docker.internal:8080/actuator/prometheus` ;
+- Prometheus 2.55.1 : `Prometheus Server is Ready` ;
+- Grafana 11.3.0 : `database: ok` ;
+- métriques HTTP `http_server_requests_*` présentes dans `/actuator/prometheus`.
+
 ### 10.6 Explication
 
 Actuator expose les métriques de l'application sur `/actuator/prometheus`. Prometheus les collecte toutes les 15 secondes. Grafana interroge Prometheus et affiche les dashboards. On peut ainsi surveiller la mémoire JVM, l'utilisation CPU, les requêtes HTTP, etc.
@@ -457,7 +500,17 @@ Actuator expose les métriques de l'application sur `/actuator/prometheus`. Prom
 
 ## 11. Conclusion
 
-_À compléter : résumer ce qui a été appris, les difficultés rencontrées, les améliorations possibles (par exemple : base de données, authentification, tests de charge, déploiement Kubernetes, etc.)._
+Ce projet a permis de dérouler la chaîne DevSecOps complète sur une application volontairement simple, afin de se concentrer sur l'outillage et l'automatisation.
+
+Le pipeline final enchaîne **Gitleaks → Maven/JaCoCo → SonarCloud → Docker → test du conteneur → Trivy → push Docker Hub**. Il est vert de bout en bout, l'image est publiée sur Docker Hub et l'application est supervisée par Prometheus et Grafana.
+
+Les principales difficultés rencontrées ont été :
+
+- le conflit entre l'**analyse automatique** de SonarCloud et l'analyse lancée par la CI, résolu en désactivant l'analyse automatique ;
+- la **détection de 40 CVE** dans l'image initiale, corrigées par la mise à jour de Spring Boot, Tomcat et Jackson, avec une exception documentée pour deux CVE sans correctif sur Spring Framework 6.2 ;
+- les règles de sécurité SonarCloud sur le workflow lui-même (actions à épingler par SHA, secrets à passer par `env`), qui montrent que la CI/CD est aussi une surface d'attaque.
+
+Améliorations possibles : ajouter une base de données et une authentification, augmenter la couverture de tests, ajouter un déploiement Kubernetes, des tests de charge, et migrer vers Spring Boot 4 pour supprimer l'exception Trivy.
 
 ---
 

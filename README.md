@@ -1,6 +1,16 @@
 # DevNotes — Projet DevSecOps
 
+[![CI/CD - DevNotes](https://github.com/BaayMor/devnotes-devsecops/actions/workflows/ci.yml/badge.svg)](https://github.com/BaayMor/devnotes-devsecops/actions/workflows/ci.yml)
+
 Mini carnet de notes en mémoire, utilisé comme application fil rouge pour reproduire la logique des TP DevSecOps : Git/GitHub, Maven, Docker, GitHub Actions, Gitleaks, Trivy, SonarCloud, Prometheus et Grafana.
+
+## Statut du projet
+
+- **Dépôt** : https://github.com/BaayMor/devnotes-devsecops
+- **Image Docker Hub** : https://hub.docker.com/r/morrseck/devnotes
+- **Pipeline** : vert (Gitleaks, Maven, SonarCloud, Docker, Trivy, push)
+- **SonarCloud** : Quality Gate OK — Security A, Reliability A, Maintainability A, couverture 91,9 %
+- **Trivy** : 0 vulnérabilité `CRITICAL`/`HIGH` (voir `.trivyignore` pour les exceptions documentées)
 
 ## 1. Stack technique
 
@@ -32,6 +42,7 @@ devnotes-devsecops/
 ├── .github/workflows/ci.yml
 ├── .gitignore
 ├── .dockerignore
+├── .trivyignore
 ├── Dockerfile
 ├── pom.xml
 ├── README.md
@@ -175,6 +186,18 @@ Le workflow `.github/workflows/ci.yml` s'exécute sur chaque push et pull reques
 12. Upload du rapport Trivy (`trivy-report`).
 13. Push de l'image, uniquement sur `main`.
 
+Le pipeline a été validé le 9 décembre 2026 : toutes les étapes passent. SonarCloud relève 0 bug, 0 vulnérabilité et 0 code smell, avec 91,9 % de couverture. Trivy ne remonte plus aucune vulnérabilité `CRITICAL`/`HIGH`.
+
+Les actions tierces sont épinglées par SHA complet et les secrets SonarCloud sont passés par des variables d'environnement, conformément aux règles de sécurité SonarCloud sur les workflows.
+
+### Exception Trivy
+
+`.trivyignore` contient deux CVE `spring-webmvc` (`CVE-2026-47884`, `CVE-2026-47890`) :
+
+- `XsltView` n'est pas utilisé par DevNotes (API JSON + page statique) ;
+- aucun correctif n'existe sur Spring Framework 6.2.x, la correction étant publiée en 7.0.9 (Spring Boot 4.x) ;
+- l'exception est documentée et à revoir lors de la migration vers Spring Boot 4.
+
 ## 10. Monitoring avec Prometheus et Grafana
 
 Démarrer d'abord l'application Spring Boot sur le port 8080.
@@ -245,7 +268,9 @@ Arrêter le processus concerné ou changer `server.port` dans `application.prope
 
 - Consulter l'artefact `trivy-report`.
 - Corriger les CVE corrigeables ou mettre à jour l'image de base.
+- Les versions de Tomcat et Jackson peuvent être forcées dans `pom.xml` via `<tomcat.version>` et `<jackson-bom.version>`.
 - `ignore-unfixed: true` évite de bloquer sur des CVE sans correctif disponible.
+- Une exception réellement non applicable peut être documentée dans `.trivyignore`, avec justification et date de revue.
 
 ## 12. Commandes Git utiles
 
@@ -270,3 +295,7 @@ Convention de commits utilisée dans les TP :
 - Utiliser les GitHub Secrets pour les identifiants.
 - Gitleaks doit rester la première étape du pipeline.
 - Le token Docker Hub doit être un token dédié, révocable, avec le minimum de permissions.
+- Épingler les actions tierces par SHA complet pour éviter une modification silencieuse du code exécuté.
+- Passer les secrets par `env` plutôt que de les injecter directement dans un bloc `run`.
+- Maintenir les dépendances à jour : la mise à jour Spring Boot 3.3.5 → 3.5.16, Tomcat 10.1.59 et Jackson 2.21.7 a supprimé 40 CVE de l'image initiale.
+- Toute exception `.trivyignore` doit être justifiée, limitée dans le temps et revue.
