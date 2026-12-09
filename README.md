@@ -48,6 +48,7 @@ devnotes-devsecops/
 ├── README.md
 ├── RAPPORT.md
 ├── DEMO.md
+├── docs/captures/            # captures d'écran intégrées au rapport
 ├── src/main/java/com/example/devnotes/
 │   ├── DevNotesApplication.java
 │   ├── Note.java

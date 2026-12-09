@@ -622,20 +622,28 @@ docker compose -f monitoring/docker-compose.yml down
 
 ---
 
-## 15. Captures à ajouter au RAPPORT
+## 15. Captures dans le rapport
 
-1. Dépôt GitHub + historique des commits.
-2. `mvn clean verify` : BUILD SUCCESS et 5 tests.
-3. Rapport JaCoCo : 93,1 %.
-4. Page DevNotes avec une note.
-5. `/actuator/health` : UP.
-6. `docker build` + `docker images`.
-7. Page Docker Hub avec le tag `latest`.
-8. Pipeline vert complet.
-9. Artefacts `gitleaks-report` et `trivy-report`.
-10. Détection Gitleaks locale (fausse clé privée).
-11. Dashboard SonarCloud : Quality Gate OK, notes A.
-12. Cibles Prometheus : `devnotes` UP.
-13. Dashboard Grafana 11378 avec les courbes.
+Les captures sont intégrées dans `RAPPORT.md` et stockées dans `docs/captures/` :
 
-> Les emplacements `TODO` sont déjà marqués dans `RAPPORT.md`.
+1. Page DevNotes
+2. `/actuator/health`
+3. API `/api/notes`
+4. Pipeline vert
+5. SonarCloud — Quality Gate
+6. SonarCloud — Security rating A
+7. Docker Hub — tag `latest`
+8. Prometheus — cible `devnotes` UP
+9. Grafana — dashboard
+10. Grafana — mémoire JVM
+11. `/actuator/prometheus`
+12. Dépôt GitHub
+13. Historique des commits
+14. Artefacts du pipeline
+15. Run Gitleaks en échec
+16. Workflow `ci.yml`
+17. Étapes du job (Gitleaks, Maven, Sonar)
+18. Datasource Grafana
+19. Étapes Docker et Trivy
+
+> Les seules captures non automatisables sont les sorties terminal (`mvn`, `docker build/push/pull`, `trivy image`) : elles peuvent être ajoutées en complément si le format papier l'exige.

@@ -80,9 +80,11 @@ git remote add origin https://github.com/BaayMor/devnotes-devsecops.git
 git push -u origin main
 ```
 
-### 3.2 Captures à ajouter
+### 3.2 Captures
 
-<!-- TODO: capture du dépôt GitHub et de l'historique des commits -->
+![Dépôt GitHub et fichiers du projet](docs/captures/12-github-repo.jpeg)
+
+![Historique des commits](docs/captures/13-github-commits.jpeg)
 
 ### 3.3 Explication
 
@@ -115,12 +117,15 @@ mvn clean verify
 java -jar target\devnotes-0.0.1-SNAPSHOT.jar
 ```
 
-### 4.3 Captures à ajouter
+### 4.3 Captures
 
-<!-- TODO: capture de la page DevNotes sur localhost:8080 -->
-<!-- TODO: capture de /actuator/health -->
-<!-- TODO: capture de /actuator/prometheus -->
-<!-- TODO: capture du BUILD SUCCESS Maven -->
+![Page DevNotes avec une note](docs/captures/01-application.jpeg)
+
+![Endpoint /actuator/health : status UP](docs/captures/02-health.jpeg)
+
+![API REST /api/notes](docs/captures/03-api-notes.jpeg)
+
+> `mvn clean verify` affiche **BUILD SUCCESS**, 5 tests exécutés sans échec, et une couverture JaCoCo de **93,1 %** (27/29 lignes). Les métriques `/actuator/prometheus` sont montrées en 10.5.
 
 ### 4.4 Explication
 
@@ -152,20 +157,18 @@ docker login
 docker push morrseck/devnotes:latest
 ```
 
-### 5.3 Captures à ajouter
+### 5.3 Captures
 
-<!-- TODO: capture de docker build -->
-<!-- TODO: capture de docker run et de l'application dans le navigateur -->
-<!-- TODO: capture de docker push -->
-<!-- TODO: capture de l'image sur Docker Hub -->
-<!-- TODO: capture de docker pull -->
+![Image publiée sur Docker Hub, tag latest](docs/captures/07-docker-hub.jpeg)
+
+> L'application lancée dans le conteneur est montrée sur la capture 01. Les sorties terminal de `docker build`, `docker push` et `docker pull` peuvent être ajoutées en complément ; les commandes exactes sont en 5.2.
 
 ### 5.4 Détails de l'image
 
 - Nom : `morrseck/devnotes`
 - Tag : `latest`
 - Taille : **454 Mo** en local (`docker images`), **117,3 Mo** compressée sur Docker Hub
-- Digest : `sha256:266c7aa776cb6bc15b3fb652a4b47c1f61d573a41bef265ad38538cdd9b4552e`
+- Digest (linux/amd64) : `sha256:e838f86ff38eb4c1f8e84a79bc451931e8840cfd1c86541dcff4037f40d24a2f`
 - Image de base : `eclipse-temurin:21-jre-jammy`
 
 ### 5.5 Explication
@@ -207,16 +210,20 @@ Le fichier `.github/workflows/ci.yml` définit les étapes suivantes :
 12. upload du rapport Trivy ;
 13. push Docker.
 
-### 6.3 Captures à ajouter
+### 6.3 Captures
 
-<!-- TODO: capture du fichier ci.yml -->
-<!-- TODO: capture du pipeline vert -->
-<!-- TODO: capture des étapes Docker login, build et test -->
+![Workflow ci.yml](docs/captures/16-ci-yml.jpeg)
+
+![Pipeline vert, run #12](docs/captures/04-pipeline-vert.jpeg)
+
+![Étapes du job : Gitleaks, Maven, SonarCloud](docs/captures/17-pipeline-steps-1.jpeg)
+
+![Étapes Docker et Trivy](docs/captures/19-pipeline-steps-2.jpeg)
 
 Pipeline vert observé le 9 décembre 2026 (toutes les étapes en succès) :
 
 ```text
-https://github.com/BaayMor/devnotes-devsecops/actions/runs/48236801127
+https://github.com/BaayMor/devnotes-devsecops/actions/runs/48261461807
 ```
 
 ### 6.4 Explication
@@ -251,37 +258,48 @@ git push origin test/gitleaks
 
 Ouvrir une pull request vers `main` et observer le pipeline.
 
-### 7.3 Captures à ajouter
+### 7.3 Captures et preuve d'échec
 
-<!-- TODO: capture du pipeline en échec -->
-<!-- TODO: capture du message d'erreur Gitleaks -->
-<!-- TODO: capture de l'artefact gitleaks-report -->
+![Run #9 en échec à l'étape Gitleaks](docs/captures/15-gitleaks-failure.jpeg)
+
+![Artefacts du pipeline, dont gitleaks-report](docs/captures/14-pipeline-artifacts.jpeg)
+
+Sortie locale de Gitleaks sur le même type de motif factice :
+
+```text
+RuleID:      private-key
+File:        /repo/DEMO.md
+Line:        315
+leaks found: 1
+```
+
+> Le détail des logs GitHub demande une connexion ; cette sortie provient du même scan, exécuté localement avec `zricethezav/gitleaks:latest`. Le rapport complet est conservé dans l'artefact `gitleaks-report`.
 
 ### 7.4 Questions du TP
 
 **Que fait Gitleaks ?**
 
-_À compléter : Gitleaks analyse le code et l'historique Git à la recherche de secrets (tokens, clés API, mots de passe, clés privées). Il permet d'empêcher qu'un secret soit publié dans le dépôt._
+Gitleaks analyse le code et tout l'historique Git à la recherche de secrets : tokens, clés API, mots de passe, clés privées. Il empêche qu'un secret soit publié dans le dépôt et permet de bloquer le pipeline avant le build.
 
 **Pourquoi le pipeline a-t-il échoué ?**
 
-_À compléter : le pipeline a échoué parce que Gitleaks a détecté un secret dans le code. L'étape Gitleaks retourne un code d'erreur, ce qui arrête le job et empêche la suite du pipeline._
+Le pipeline a échoué parce que Gitleaks a détecté une fausse clé privée dans `DEMO.md`. L'étape retourne le code 1, ce qui arrête le job : Maven, SonarCloud, Docker et Trivy sont sautés, et l'image n'est pas publiée.
 
 **Pourquoi commenter le secret ne suffit-il pas ?**
 
-_À compléter : Gitleaks scanne tout l'historique Git. Même si le secret est retiré dans un nouveau commit, il reste présent dans l'ancien commit. Il faut réécrire l'historique (par exemple avec `git filter-repo`) ou considérer le secret comme compromis et le révoquer._
+Gitleaks scanne tout l'historique Git. Même si le secret est retiré dans un nouveau commit, il reste présent dans l'ancien commit. Il faut réécrire l'historique (par exemple avec `git filter-repo`) ; si le secret est réel, il faut d'abord le révoquer et le considérer comme compromis.
 
 **Quel type de problèmes Gitleaks empêche-t-il ?**
 
-_À compléter : la fuite de credentials, l'accès non autorisé à des services, la compromission de comptes cloud, etc._
+La fuite de credentials peut mener à un accès non autorisé à des services, à la compromission de comptes cloud, à des coûts imprévus et à une violation de données.
 
 **Que montre le rapport ?**
 
-_À compléter : le fichier SARIF contient les secrets détectés, le fichier concerné, la ligne, la règle déclenchée et parfois l'extrait de code._
+Le fichier SARIF contient les secrets détectés, le fichier concerné, la ligne, la règle déclenchée et un extrait du code. Il est archivé comme artefact et peut être exploité par GitHub Code Scanning.
 
 **Quelles actions entreprendre si un secret est détecté ?**
 
-_À compléter : révoquer immédiatement le secret, le retirer du code et de l'historique, remplacer par un secret stocké dans GitHub Secrets, vérifier les journaux d'accès, informer l'équipe si nécessaire._
+Révoquer immédiatement le secret, le retirer du code et de l'historique, le remplacer par un secret stocké dans GitHub Secrets, vérifier les journaux d'accès et informer l'équipe si nécessaire.
 
 ### 7.5 Incident réel et réécriture d'historique
 
@@ -327,10 +345,13 @@ Remédiation appliquée :
 
 Après remédiation : **0 vulnérabilité CRITICAL/HIGH** (avec `ignore-unfixed: true`).
 
-### 8.3 Captures à ajouter
+### 8.3 Captures
 
-<!-- TODO: capture du scan Trivy -->
-<!-- TODO: capture de l'artefact trivy-report -->
+![Étape Trivy verte dans le pipeline](docs/captures/19-pipeline-steps-2.jpeg)
+
+![Artefact trivy-report](docs/captures/14-pipeline-artifacts.jpeg)
+
+> Le rapport `trivy-report` ne contient aucune vulnérabilité CRITICAL/HIGH : après remédiation, le tableau est vide. Une capture terminal de `trivy image` peut être ajoutée en complément.
 
 ### 8.4 Explication des paramètres
 
@@ -347,11 +368,11 @@ Après remédiation : **0 vulnérabilité CRITICAL/HIGH** (avec `ignore-unfixed:
 
 **Que vérifie cette étape ?**
 
-_À compléter : elle vérifie que l'image Docker ne contient pas de vulnérabilités critiques ou élevées dans les paquets OS et les bibliothèques applicatives._
+Elle vérifie que l'image Docker ne contient pas de vulnérabilités critiques ou élevées dans les paquets système et les bibliothèques applicatives. Avec `exit-code: 1`, une CVE bloquante arrête le pipeline avant le push.
 
 **Pourquoi tester l'image localement avant de la pousser ?**
 
-_À compléter : pour vérifier que le conteneur démarre et que l'application répond avant de publier une image potentiellement cassée ou vulnérable._
+Pour vérifier que le conteneur démarre réellement et que l'application répond (health, page d'accueil, API) avant de publier une image potentiellement cassée ou vulnérable.
 
 ---
 
@@ -379,17 +400,17 @@ Le pipeline utilise le scanner Maven officiel :
     -Dsonar.host.url=https://sonarcloud.io
 ```
 
-### 9.2 Captures à ajouter
+### 9.2 Captures
 
-<!-- TODO: capture de l'analyse SonarCloud -->
-<!-- TODO: capture du Quality Gate -->
-<!-- TODO: capture des notes Security, Reliability, Maintainability -->
+![Quality Gate OK et couverture 91,9 %](docs/captures/05-sonar-quality-gate.jpeg)
+
+![Security rating A et 0 vulnérabilité](docs/captures/06-sonar-security.jpeg)
 
 ### 9.3 Questions du TP
 
 **Quel est le rôle de SonarCloud dans un pipeline DevSecOps ?**
 
-_À compléter : SonarCloud analyse statiquement le code pour détecter les bugs, les vulnérabilités, les code smells et les hotspots de sécurité. Le Quality Gate permet de bloquer la fusion ou le déploiement si les critères de qualité ne sont pas respectés._
+SonarCloud analyse statiquement le code source et le workflow pour détecter les bugs, vulnérabilités, code smells et hotspots de sécurité. Le Quality Gate bloque la fusion ou le déploiement si les critères de qualité ne sont pas respectés.
 
 **Quel est le statut final ?**
 
@@ -405,13 +426,13 @@ _À compléter : SonarCloud analyse statiquement le code pour détecter les bugs
 
 - Couverture : **91,9 %**
 - Duplication : **0,0 %**
-- Lignes de code : **244**
+- Lignes de code : **246**
 
 Cinq vulnérabilités avaient d'abord été signalées sur `.github/workflows/ci.yml` : actions tierces non épinglées (3) et secrets injectés directement dans un bloc `run` (2). Elles ont été corrigées en épinglant les actions par SHA complet et en passant les secrets SonarCloud par des variables d'environnement. Le score Security est repassé à **A**.
 
 **Quelles règles ajouter au Quality Gate ?**
 
-_À compléter : par exemple, aucune vulnérabilité critique, couverture de tests minimale sur le nouveau code, pas de duplication excessive, pas de blocage sur les hotspots de sécurité, etc._
+Par exemple : aucune vulnérabilité critique, couverture de tests minimale sur le nouveau code, pas de duplication excessive, et revue obligatoire des hotspots de sécurité.
 
 **Différence entre Trivy, Gitleaks et SonarCloud ?**
 
@@ -483,14 +504,17 @@ La datasource Prometheus (`http://prometheus:9090`) et le dashboard **11378** so
 
 Sélectionner `application = devnotes` et la plage **Last 15 minutes** dans le dashboard.
 
-### 10.5 Captures à ajouter
+### 10.5 Captures
 
-<!-- TODO: capture de /actuator/prometheus -->
-<!-- TODO: capture des cibles Prometheus (UP) -->
-<!-- TODO: capture de la datasource Grafana -->
-<!-- TODO: capture du dashboard JVM -->
-<!-- TODO: capture du dashboard CPU -->
-<!-- TODO: capture du dashboard HTTP -->
+![Métriques exposées sur /actuator/prometheus](docs/captures/11-actuator-prometheus.jpeg)
+
+![Cible Prometheus devnotes UP](docs/captures/08-prometheus-targets.jpeg)
+
+![Datasource Prometheus provisionnée](docs/captures/18-grafana-datasource.jpeg)
+
+![Dashboard Grafana : statistiques, CPU, mémoire](docs/captures/09-grafana-dashboard.jpeg)
+
+![Dashboard Grafana : mémoire JVM](docs/captures/10-grafana-jvm.jpeg)
 
 Vérifications effectuées le 9 décembre 2026 :
 
