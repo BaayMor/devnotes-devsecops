@@ -1,0 +1,272 @@
+# DevNotes — Projet DevSecOps
+
+Mini carnet de notes en mémoire, utilisé comme application fil rouge pour reproduire la logique des TP DevSecOps : Git/GitHub, Maven, Docker, GitHub Actions, Gitleaks, Trivy, SonarCloud, Prometheus et Grafana.
+
+## 1. Stack technique
+
+- Java 21
+- Spring Boot 3.3.5
+- Maven 3.10
+- Docker / Docker Compose
+- GitHub Actions
+- Gitleaks, Trivy, SonarCloud
+- Spring Boot Actuator + Micrometer + Prometheus + Grafana
+
+## 2. Fonctionnalités
+
+| Méthode | URL | Description |
+|---|---|---|
+| GET | `/` | Page web DevNotes (liste, ajout, suppression) |
+| GET | `/api/notes` | Liste des notes au format JSON |
+| POST | `/api/notes` | Crée une note — body `{"text":"..."}` |
+| DELETE | `/api/notes/{id}` | Supprime une note |
+| GET | `/actuator/health` | État de santé de l'application |
+| GET | `/actuator/prometheus` | Métriques Prometheus |
+
+Les données sont stockées en mémoire : elles sont perdues au redémarrage. C'est volontaire pour rester minimaliste et éviter une base de données.
+
+## 3. Structure du projet
+
+```text
+devnotes-devsecops/
+├── .github/workflows/ci.yml
+├── .gitignore
+├── .dockerignore
+├── Dockerfile
+├── pom.xml
+├── README.md
+├── RAPPORT.md
+├── src/main/java/com/example/devnotes/
+│   ├── DevNotesApplication.java
+│   ├── Note.java
+│   ├── NoteService.java
+│   └── NoteController.java
+├── src/main/resources/
+│   ├── application.properties
+│   └── static/index.html
+├── src/test/java/com/example/devnotes/
+│   └── NoteControllerTest.java
+└── monitoring/
+    ├── docker-compose.yml
+    └── prometheus.yml
+```
+
+## 4. Prérequis
+
+Vérifier les versions :
+
+```powershell
+git --version
+java -version
+mvn -version
+docker --version
+docker info
+```
+
+`docker info` doit répondre sans erreur. Si ce n'est pas le cas, démarrer **Docker Desktop** et attendre que le moteur soit prêt.
+
+## 5. Lancer l'application en local
+
+Depuis la racine du projet :
+
+```powershell
+mvn clean verify
+java -jar target\devnotes-0.0.1-SNAPSHOT.jar
+```
+
+Ouvrir ensuite :
+
+- http://localhost:8080
+- http://localhost:8080/api/notes
+- http://localhost:8080/actuator/health
+- http://localhost:8080/actuator/prometheus
+
+Pour arrêter l'application : `Ctrl + C` dans le terminal.
+
+### Tester l'API avec curl
+
+PowerShell peut confondre `curl` avec `Invoke-WebRequest` ; utiliser `curl.exe` :
+
+```powershell
+curl.exe http://localhost:8080/api/notes
+
+curl.exe -X POST http://localhost:8080/api/notes `
+  -H "Content-Type: application/json" `
+  -d '{\"text\":\"Première note\"}'
+
+curl.exe -X DELETE http://localhost:8080/api/notes/1
+```
+
+## 6. Tests
+
+```powershell
+mvn test
+```
+
+Les tests couvrent :
+
+- l'affichage de la page d'accueil ;
+- la liste vide au démarrage ;
+- la création, la lecture et la suppression d'une note ;
+- le rejet d'un texte vide ;
+- le code 404 lors de la suppression d'une note inexistante.
+
+Le rapport de couverture JaCoCo est généré dans :
+
+```text
+target/site/jacoco/index.html
+```
+
+## 7. Construire et tester l'image Docker
+
+Le jar doit d'abord être construit :
+
+```powershell
+mvn clean package
+docker build -t <ton-user-dockerhub>/devnotes:latest .
+```
+
+Lancer le conteneur :
+
+```powershell
+docker run --rm -p 8080:8080 <ton-user-dockerhub>/devnotes:latest
+```
+
+Vérifier dans le navigateur : http://localhost:8080
+
+Publier l'image :
+
+```powershell
+docker login
+docker push <ton-user-dockerhub>/devnotes:latest
+```
+
+## 8. GitHub Actions — secrets à configurer
+
+Dans GitHub : **Settings → Secrets and variables → Actions → New repository secret**.
+
+| Secret | Valeur |
+|---|---|
+| `DOCKERHUB_USERNAME` | Ton username Docker Hub |
+| `DOCKERHUB_TOKEN` | Ton token personnel Docker Hub (Read & Write) |
+| `SONAR_TOKEN` | Token généré dans SonarCloud |
+| `SONAR_ORGANIZATION` | Clé de ton organisation SonarCloud |
+| `SONAR_PROJECT_KEY` | Clé du projet SonarCloud |
+
+Ne jamais mettre ces valeurs dans le code ou dans un fichier commité.
+
+## 9. Pipeline CI/CD
+
+Le workflow `.github/workflows/ci.yml` s'exécute sur chaque push et pull request vers `main`.
+
+Étapes :
+
+1. Checkout complet de l'historique Git.
+2. Gitleaks : détection de secrets.
+3. Upload du rapport Gitleaks (`gitleaks-report`).
+4. Installation de Java 21.
+5. `mvn clean verify` : compilation, tests, couverture.
+6. SonarCloud : analyse qualité.
+7. Login Docker Hub.
+8. Build de l'image Docker.
+9. Test du conteneur avec `curl`.
+10. Nettoyage du conteneur.
+11. Trivy : scan des vulnérabilités `CRITICAL` et `HIGH`.
+12. Upload du rapport Trivy (`trivy-report`).
+13. Push de l'image, uniquement sur `main`.
+
+## 10. Monitoring avec Prometheus et Grafana
+
+Démarrer d'abord l'application Spring Boot sur le port 8080.
+
+Puis, dans un autre terminal :
+
+```powershell
+cd monitoring
+docker compose up -d
+```
+
+Services :
+
+- Prometheus : http://localhost:9090
+- Grafana : http://localhost:3000 (admin / admin)
+
+Dans Grafana :
+
+1. **Connections → Data sources → Prometheus**
+2. URL : `http://prometheus:9090`
+3. **Save & Test**
+4. **Dashboards → New → Import**
+5. ID du dashboard : `11378`
+6. Sélectionner la datasource Prometheus
+
+Vérifier que Prometheus voit l'application :
+
+- http://localhost:9090/targets
+- La cible `devnotes` doit être **UP**.
+
+Pour arrêter le monitoring :
+
+```powershell
+cd monitoring
+docker compose down
+```
+
+## 11. Dépannage
+
+### Le port 8080 est déjà utilisé
+
+```powershell
+netstat -ano | findstr :8080
+```
+
+Arrêter le processus concerné ou changer `server.port` dans `application.properties`.
+
+### Docker ne démarre pas
+
+- Ouvrir Docker Desktop.
+- Attendre l'état « Engine running ».
+- Relancer `docker info`.
+
+### Prometheus ne voit pas l'application
+
+- Vérifier que l'application tourne sur `http://localhost:8080/actuator/prometheus`.
+- Vérifier `monitoring/prometheus.yml` : la cible doit être `host.docker.internal:8080`.
+- Sur Linux, conserver `extra_hosts: host.docker.internal:host-gateway`.
+- Redémarrer : `docker compose restart prometheus`.
+
+### Le pipeline échoue à l'étape SonarCloud
+
+- Vérifier que le dépôt GitHub est **public** (offre gratuite SonarCloud).
+- Vérifier `SONAR_TOKEN`, `SONAR_ORGANIZATION` et `SONAR_PROJECT_KEY`.
+- Vérifier que le projet existe bien dans SonarCloud.
+
+### Le pipeline échoue à l'étape Trivy
+
+- Consulter l'artefact `trivy-report`.
+- Corriger les CVE corrigeables ou mettre à jour l'image de base.
+- `ignore-unfixed: true` évite de bloquer sur des CVE sans correctif disponible.
+
+## 12. Commandes Git utiles
+
+```powershell
+git status
+git add .
+git commit -m "feat: ajout de la fonctionnalité"
+git push origin main
+```
+
+Convention de commits utilisée dans les TP :
+
+- `feat:` nouvelle fonctionnalité
+- `fix:` correction de bug
+- `test:` ajout ou modification de tests
+- `chore:` maintenance ou configuration
+- `docs:` documentation
+
+## 13. Sécurité
+
+- Ne jamais committer de token, mot de passe ou clé.
+- Utiliser les GitHub Secrets pour les identifiants.
+- Gitleaks doit rester la première étape du pipeline.
+- Le token Docker Hub doit être un token dédié, révocable, avec le minimum de permissions.
