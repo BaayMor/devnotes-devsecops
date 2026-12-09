@@ -5,7 +5,7 @@ Mini carnet de notes en mémoire, utilisé comme application fil rouge pour repr
 ## 1. Stack technique
 
 - Java 21
-- Spring Boot 3.3.5
+- Spring Boot 3.5.16
 - Maven 3.10
 - Docker / Docker Compose
 - GitHub Actions
