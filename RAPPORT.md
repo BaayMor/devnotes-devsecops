@@ -3,8 +3,8 @@
 **Nom :** _à compléter_
 **Formation / groupe :** _à compléter_
 **Date :** _à compléter_
-**Dépôt GitHub :** _à compléter_
-**Image Docker Hub :** _à compléter_
+**Dépôt GitHub :** https://github.com/BaayMor/devnotes-devsecops
+**Image Docker Hub :** https://hub.docker.com/r/morrseck/devnotes
 
 ---
 
@@ -146,10 +146,10 @@ ENTRYPOINT ["java", "-jar", "app.jar"]
 
 ```powershell
 mvn clean package
-docker build -t <user>/devnotes:latest .
-docker run --rm -p 8080:8080 <user>/devnotes:latest
+docker build -t morrseck/devnotes:latest .
+docker run --rm -p 8080:8080 morrseck/devnotes:latest
 docker login
-docker push <user>/devnotes:latest
+docker push morrseck/devnotes:latest
 ```
 
 ### 5.3 Captures à ajouter
@@ -162,9 +162,9 @@ docker push <user>/devnotes:latest
 
 ### 5.4 Détails de l'image
 
-- Nom : _à compléter_
+- Nom : `morrseck/devnotes`
 - Tag : `latest`
-- Taille : _à compléter_ (commande `docker images`)
+- Taille : _à compléter après le build_ (commande `docker images`)
 - Image de base : `eclipse-temurin:21-jre-jammy`
 
 ### 5.5 Explication
@@ -468,9 +468,9 @@ _À compléter : résumer ce qui a été appris, les difficultés rencontrées, 
 ```powershell
 mvn clean verify
 java -jar target\devnotes-0.0.1-SNAPSHOT.jar
-docker build -t <user>/devnotes:latest .
-docker run --rm -p 8080:8080 <user>/devnotes:latest
-docker push <user>/devnotes:latest
+docker build -t morrseck/devnotes:latest .
+docker run --rm -p 8080:8080 morrseck/devnotes:latest
+docker push morrseck/devnotes:latest
 cd monitoring
 docker compose up -d
 docker compose down

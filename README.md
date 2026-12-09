@@ -123,13 +123,13 @@ Le jar doit d'abord être construit :
 
 ```powershell
 mvn clean package
-docker build -t <ton-user-dockerhub>/devnotes:latest .
+docker build -t morrseck/devnotes:latest .
 ```
 
 Lancer le conteneur :
 
 ```powershell
-docker run --rm -p 8080:8080 <ton-user-dockerhub>/devnotes:latest
+docker run --rm -p 8080:8080 morrseck/devnotes:latest
 ```
 
 Vérifier dans le navigateur : http://localhost:8080
@@ -138,7 +138,7 @@ Publier l'image :
 
 ```powershell
 docker login
-docker push <ton-user-dockerhub>/devnotes:latest
+docker push morrseck/devnotes:latest
 ```
 
 ## 8. GitHub Actions — secrets à configurer
