@@ -48,7 +48,7 @@ Prometheus Server is Ready.
 ### 0.3 Ouvrir les onglets du navigateur, dans cet ordre
 
 1. Dépôt GitHub : https://github.com/BaayMor/devnotes-devsecops
-2. Dernier pipeline vert : https://github.com/BaayMor/devnotes-devsecops/actions/runs/48260512455
+2. Pipeline vert : https://github.com/BaayMor/devnotes-devsecops/actions (ouvrir le run le plus récent marqué d'une coche verte)
 3. Docker Hub : https://hub.docker.com/r/morrseck/devnotes
 4. SonarCloud : https://sonarcloud.io/project/overview?id=BaayMor_devnotes-devsecops
 5. Application : http://localhost:8080 (sera démarrée à l'étape 4)
