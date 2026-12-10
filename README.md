@@ -94,10 +94,10 @@ java -jar target\devnotes-0.0.1-SNAPSHOT.jar
 
 Ouvrir ensuite :
 
-- http://localhost:8080
-- http://localhost:8080/api/notes
-- http://localhost:8080/actuator/health
-- http://localhost:8080/actuator/prometheus
+- http://localhost:8081
+- http://localhost:8081/api/notes
+- http://localhost:8081/actuator/health
+- http://localhost:8081/actuator/prometheus
 
 Pour arrêter l'application : `Ctrl + C` dans le terminal.
 
@@ -106,13 +106,13 @@ Pour arrêter l'application : `Ctrl + C` dans le terminal.
 PowerShell peut confondre `curl` avec `Invoke-WebRequest` ; utiliser `curl.exe` :
 
 ```powershell
-curl.exe http://localhost:8080/api/notes
+curl.exe http://localhost:8081/api/notes
 
-curl.exe -X POST http://localhost:8080/api/notes `
+curl.exe -X POST http://localhost:8081/api/notes `
   -H "Content-Type: application/json" `
   -d '{\"text\":\"Première note\"}'
 
-curl.exe -X DELETE http://localhost:8080/api/notes/1
+curl.exe -X DELETE http://localhost:8081/api/notes/1
 ```
 
 ## 6. Tests
@@ -147,10 +147,10 @@ docker build -t morrseck/devnotes:latest .
 Lancer le conteneur :
 
 ```powershell
-docker run --rm -p 8080:8080 morrseck/devnotes:latest
+docker run --rm -p 8081:8081 morrseck/devnotes:latest
 ```
 
-Vérifier dans le navigateur : http://localhost:8080
+Vérifier dans le navigateur : http://localhost:8081
 
 Publier l'image :
 
@@ -207,7 +207,7 @@ Les actions tierces sont épinglées par SHA complet et les secrets SonarCloud s
 
 ## 10. Monitoring avec Prometheus et Grafana
 
-Démarrer d'abord l'application Spring Boot sur le port 8080.
+Démarrer d'abord l'application Spring Boot sur le port 8081.
 
 Puis, dans un autre terminal :
 
@@ -243,10 +243,10 @@ docker compose down
 
 ## 11. Dépannage
 
-### Le port 8080 est déjà utilisé
+### Le port 8081 est déjà utilisé
 
 ```powershell
-netstat -ano | findstr :8080
+netstat -ano | findstr :8081
 ```
 
 Arrêter le processus concerné ou changer `server.port` dans `application.properties`.
@@ -259,8 +259,8 @@ Arrêter le processus concerné ou changer `server.port` dans `application.prope
 
 ### Prometheus ne voit pas l'application
 
-- Vérifier que l'application tourne sur `http://localhost:8080/actuator/prometheus`.
-- Vérifier `monitoring/prometheus.yml` : la cible doit être `host.docker.internal:8080`.
+- Vérifier que l'application tourne sur `http://localhost:8081/actuator/prometheus`.
+- Vérifier `monitoring/prometheus.yml` : la cible doit être `host.docker.internal:8081`.
 - Sur Linux, conserver `extra_hosts: host.docker.internal:host-gateway`.
 - Redémarrer : `docker compose restart prometheus`.
 

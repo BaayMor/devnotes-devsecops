@@ -42,7 +42,7 @@ GitHub ──► GitHub Actions
                         ▼
                  Image publiée
 
-Application Spring Boot (port 8080)
+Application Spring Boot (port 8081)
    │ /actuator/prometheus
    ▼
 Prometheus (port 9090) ──► Grafana (port 3000)
@@ -143,7 +143,7 @@ Les notes sont stockées dans une `ConcurrentHashMap`. Aucune base de données n
 FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
 COPY target/devnotes-0.0.1-SNAPSHOT.jar app.jar
-EXPOSE 8080
+EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "app.jar"]
 ```
 
@@ -152,7 +152,7 @@ ENTRYPOINT ["java", "-jar", "app.jar"]
 ```powershell
 mvn clean package
 docker build -t morrseck/devnotes:latest .
-docker run --rm -p 8080:8080 morrseck/devnotes:latest
+docker run --rm -p 8081:8081 morrseck/devnotes:latest
 docker login
 docker push morrseck/devnotes:latest
 ```
@@ -168,13 +168,13 @@ docker push morrseck/devnotes:latest
 - Nom : `morrseck/devnotes`
 - Tag : `latest`
 - Taille : **454 Mo** en local (`docker images`), **117,3 Mo** compressée sur Docker Hub
-- Digest (linux/amd64) : `sha256:e838f86ff38eb4c1f8e84a79bc451931e8840cfd1c86541dcff4037f40d24a2f`
+- Digest : affiché sur la page Docker Hub ; il change à chaque reconstruction de l'image
 - Image de base : `eclipse-temurin:21-jre-jammy`
 
 ### 5.5 Explication
 
 - `docker build` construit l'image à partir du `Dockerfile`.
-- `-p 8080:8080` mappe le port du conteneur vers le port de la machine.
+- `-p 8081:8081` mappe le port du conteneur vers le port de la machine.
 - `docker push` publie l'image sur Docker Hub.
 - `docker pull` permet de vérifier que l'image publiée est bien récupérable.
 
@@ -220,10 +220,10 @@ Le fichier `.github/workflows/ci.yml` définit les étapes suivantes :
 
 ![Étapes Docker et Trivy](docs/captures/19-pipeline-steps-2.jpeg)
 
-Pipeline vert observé le 9 décembre 2026 (toutes les étapes en succès) :
+Pipeline vert observé (toutes les étapes en succès) :
 
 ```text
-https://github.com/BaayMor/devnotes-devsecops/actions/runs/48261461807
+https://github.com/BaayMor/devnotes-devsecops/actions
 ```
 
 ### 6.4 Explication
@@ -482,7 +482,7 @@ scrape_configs:
   - job_name: "devnotes"
     metrics_path: "/actuator/prometheus"
     static_configs:
-      - targets: ["host.docker.internal:8080"]
+      - targets: ["host.docker.internal:8081"]
 ```
 
 ### 10.3 Docker Compose
@@ -518,7 +518,7 @@ Sélectionner `application = devnotes` et la plage **Last 15 minutes** dans le d
 
 Vérifications effectuées le 9 décembre 2026 :
 
-- cible Prometheus `devnotes` : **UP** sur `http://host.docker.internal:8080/actuator/prometheus` ;
+- cible Prometheus `devnotes` : **UP** sur `http://host.docker.internal:8081/actuator/prometheus` ;
 - Prometheus 2.55.1 : `Prometheus Server is Ready` ;
 - Grafana 11.3.0 : `database: ok` ;
 - dashboard provisionné : **Spring Boot 2.1 System Monitor** (UID `spring_boot_21`) ;
@@ -558,7 +558,7 @@ Le fichier `DEMO.md` contient le script complet de la démonstration orale : pr�
 mvn clean verify
 java -jar target\devnotes-0.0.1-SNAPSHOT.jar
 docker build -t morrseck/devnotes:latest .
-docker run --rm -p 8080:8080 morrseck/devnotes:latest
+docker run --rm -p 8081:8081 morrseck/devnotes:latest
 docker push morrseck/devnotes:latest
 cd monitoring
 docker compose up -d

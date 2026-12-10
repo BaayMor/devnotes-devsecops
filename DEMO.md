@@ -51,7 +51,7 @@ Prometheus Server is Ready.
 2. Pipeline vert : https://github.com/BaayMor/devnotes-devsecops/actions (ouvrir le run le plus récent marqué d'une coche verte)
 3. Docker Hub : https://hub.docker.com/r/morrseck/devnotes
 4. SonarCloud : https://sonarcloud.io/project/overview?id=BaayMor_devnotes-devsecops
-5. Application : http://localhost:8080 (sera démarrée à l'étape 4)
+5. Application : http://localhost:8081 (sera démarrée à l'étape 4)
 6. Prometheus : http://localhost:9090/targets
 7. Grafana : http://localhost:3000/d/spring_boot_21/spring-boot-2-1-system-monitor
 
@@ -73,7 +73,7 @@ git log --oneline -5
 
 Le dépôt doit être **propre** et la branche `main` à jour avec `origin/main`.
 
-Libérer le port 8080 si un ancien conteneur de démonstration tourne encore (nécessaire pour l'étape 4, `java -jar`) :
+Libérer le port 8081 si un ancien conteneur de démonstration tourne encore (nécessaire pour l'étape 4, `java -jar`) :
 
 ```powershell
 docker rm -f devnotes-demo
@@ -184,21 +184,21 @@ Laisser le terminal tourner.
 
 ### Ce que tu montres
 
-1. Page web : http://localhost:8080
+1. Page web : http://localhost:8081
    - ajouter une note « Démo » ;
    - la voir apparaître ;
    - la supprimer.
 2. API :
 
 ```powershell
-curl.exe http://localhost:8080/api/notes
-curl.exe -X POST http://localhost:8080/api/notes -H "Content-Type: application/json" -d '{\"text\":\"Note de demo\"}'
+curl.exe http://localhost:8081/api/notes
+curl.exe -X POST http://localhost:8081/api/notes -H "Content-Type: application/json" -d '{\"text\":\"Note de demo\"}'
 ```
 
 3. Santé :
 
 ```powershell
-curl.exe http://localhost:8080/actuator/health
+curl.exe http://localhost:8081/actuator/health
 ```
 
 Résultat attendu : `{"status":"UP",...}`.
@@ -224,21 +224,21 @@ Revenir au terminal et faire **Ctrl + C** pour arrêter l'application avant l'é
 ```powershell
 docker build -t morrseck/devnotes:latest .
 docker images morrseck/devnotes
-docker run -d --name devnotes-demo -p 8080:8080 morrseck/devnotes:latest
+docker run -d --name devnotes-demo -p 8081:8081 morrseck/devnotes:latest
 ```
 
 Vérifier :
 
 ```powershell
-curl.exe -s http://localhost:8080/actuator/health
-curl.exe -s -o NUL -w "%{http_code}" http://localhost:8080/
+curl.exe -s http://localhost:8081/actuator/health
+curl.exe -s -o NUL -w "%{http_code}" http://localhost:8081/
 ```
 
 Résultats : `UP` et `200`.
 
 ### Ce que tu montres
 
-- Le `Dockerfile` : image de base `eclipse-temurin:21-jre-jammy`, copie du jar, port 8080, `ENTRYPOINT`.
+- Le `Dockerfile` : image de base `eclipse-temurin:21-jre-jammy`, copie du jar, port 8081, `ENTRYPOINT`.
 - Sur Docker Hub : le tag `latest`, la taille compressée (**117,3 Mo**) et le digest.
 - Le pull depuis le Hub :
 
@@ -458,7 +458,7 @@ timeout: '10m'
 1. Les métriques brutes :
 
 ```text
-http://localhost:8080/actuator/prometheus
+http://localhost:8081/actuator/prometheus
 ```
 
 Chercher `jvm_memory_used_bytes` et `http_server_requests_seconds_count`.
@@ -572,10 +572,10 @@ http://localhost:3000/d/spring_boot_21/spring-boot-2-1-system-monitor
 - Montrer le pipeline, Docker Hub, SonarCloud et Grafana (qui tourne peut-être déjà).
 - Ne pas perdre de temps à réparer devant le professeur.
 
-### Le port 8080 est occupé
+### Le port 8081 est occupé
 
 ```powershell
-netstat -ano | findstr :8080
+netstat -ano | findstr :8081
 docker ps
 ```
 
@@ -587,7 +587,7 @@ docker rm -f devnotes-demo
 
 ### Grafana affiche « No data »
 
-- Vérifier que l'application tourne : `curl.exe http://localhost:8080/actuator/health`.
+- Vérifier que l'application tourne : `curl.exe http://localhost:8081/actuator/health`.
 - Vérifier la cible Prometheus : http://localhost:9090/targets → `devnotes` **UP**.
 - Dans le dashboard : `application = devnotes`, plage **Last 15 minutes**.
 - Tester la requête dans Prometheus : `jvm_memory_used_bytes{application="devnotes"}`.

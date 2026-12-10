@@ -71,15 +71,15 @@ jobs:
       # 9. Tester l'image : l'application doit répondre
       - name: Test Docker image locally
         run: |
-          docker run -d --name devnotes-test -p 8080:8080 $DOCKER_IMAGE_NAME
+          docker run -d --name devnotes-test -p 8081:8081 $DOCKER_IMAGE_NAME
           for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8080/actuator/health; then
+            if curl -fsS http://localhost:8081/actuator/health; then
               break
             fi
             sleep 2
           done
-          curl -fsS http://localhost:8080/
-          curl -fsS http://localhost:8080/api/notes
+          curl -fsS http://localhost:8081/
+          curl -fsS http://localhost:8081/api/notes
 
       # 10. Nettoyer le conteneur de test même en cas d'échec
       - name: Stop test container
